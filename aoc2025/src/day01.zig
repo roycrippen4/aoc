@@ -1,6 +1,7 @@
 const std = @import("std");
 const parseInt = std.fmt.parseInt;
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
 
 const aoc = @import("libaoc");
@@ -13,7 +14,7 @@ inline fn parse_value(line: []const u8) !isize {
     return try parseInt(isize, line[1..], 10) * sign;
 }
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var it = aoc.slice.lines(input);
     var dial: isize = 50;
     var count: usize = 0;
@@ -27,7 +28,7 @@ fn part1(_: Allocator) !usize {
     return count;
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     var it = aoc.slice.lines(input);
 
     var dial: isize = 50;
@@ -56,11 +57,11 @@ pub const solution: Solution = .{
 };
 
 test "day01 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 1097, .@"01", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 1097, .@"01", .one);
 }
 
 test "day01 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 7101, .@"01", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 7101, .@"01", .two);
 }
 
 test "day01 solution" {

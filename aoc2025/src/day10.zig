@@ -1,5 +1,6 @@
 const std = @import("std");
 const mem = std.mem;
+const Io = std.Io;
 const fmt = std.fmt;
 const math = std.math;
 const Allocator = mem.Allocator;
@@ -141,7 +142,7 @@ const MACHINES: [LINE_COUNT]Machine = blk: {
     break :blk machines;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var result: usize = 0;
     for (MACHINES) |machine| {
         result += machine.configure_buttons();
@@ -452,7 +453,7 @@ fn check(n: i32, subspace: Subspace, rhs: [MAX_JOLTAGES]i32, basis: Basis, press
     return @divTrunc(presses + n * basis.cost, subspace.lcm);
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     var result: usize = 0;
     for (MACHINES) |machine| {
         result += machine.configure_joltages();
@@ -467,13 +468,13 @@ pub const solution: Solution = .{
 };
 
 test "day10 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 547, .@"10", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 547, .@"10", .one);
 }
 
 test "day10 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 21111, .@"10", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 21111, .@"10", .two);
 }
 
 test "day10 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

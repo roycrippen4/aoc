@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
@@ -27,7 +28,7 @@ fn find_max_joltage(line: []const u8) usize {
     return @intCast((a * 10) + b);
 }
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var sum: usize = 0;
 
     var it = aoc.slice.lines(input);
@@ -70,7 +71,7 @@ fn find_max_joltage2(line: []const u8) usize {
     return array_to_number(array);
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     var sum: usize = 0;
     var it = aoc.slice.lines(input);
 
@@ -88,15 +89,15 @@ pub const solution: Solution = .{
 };
 
 test "day03 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 17085, .@"03", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 17085, .@"03", .one);
 }
 
 test "day03 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 169408143086082, .@"03", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 169408143086082, .@"03", .two);
 }
 
 test "day03 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }
 
 const example =

@@ -1,7 +1,8 @@
-const builtin = @import("builtin");
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
+const builtin = @import("builtin");
 
 const aoc = @import("libaoc");
 const Solution = aoc.Solution;
@@ -18,7 +19,7 @@ var paths: [WIDTH]usize = blk: {
     break :blk p;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var result: usize = 0;
 
     var lines = aoc.slice.lines(input);
@@ -33,7 +34,7 @@ fn part1(_: Allocator) !usize {
     return result;
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     var result: usize = 0;
     for (paths) |v| result += v;
     return result;
@@ -46,5 +47,5 @@ pub const solution: Solution = .{
 };
 
 test "day07 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
 
 const aoc = @import("libaoc");
@@ -121,10 +122,15 @@ fn make_edges(comptime N: usize, comptime SIMD_MAX: @Vector(8, i64)) [N]Edge {
             const dys = yis - yjs;
             const dzs = zis - zjs;
 
-            const distances = (dxs * dxs) + (dys * dys) + (dzs * dzs);
-            const mask = distances < SIMD_MAX;
+            const distances_vec = (dxs * dxs) + (dys * dys) + (dzs * dzs);
+            const distances_type = @typeInfo(@TypeOf(distances_vec)).vector;
+            const distances: [distances_type.len]distances_type.child = distances_vec;
 
-            if (@reduce(.Or, mask)) for (0..8) |lane| if (mask[lane]) {
+            const mask_vec = distances < SIMD_MAX;
+            const mask_type = @typeInfo(@TypeOf(mask_vec)).vector;
+            const mask: [mask_type.len]mask_type.child = mask_vec;
+
+            if (@reduce(.Or, mask_vec)) for (0..8) |lane| if (mask[lane]) {
                 edges[edge_idx] = .{
                     .a_idx = i,
                     .b_idx = j + lane,
@@ -147,7 +153,7 @@ fn make_edges(comptime N: usize, comptime SIMD_MAX: @Vector(8, i64)) [N]Edge {
     return edges;
 }
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     const simd_max: @Vector(8, i64) = @splat(64_500_000);
     const edges = make_edges(1100, simd_max);
 
@@ -166,7 +172,7 @@ fn part1(_: Allocator) !usize {
     return counts[0] * counts[1] * counts[2];
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     const simd_max: @Vector(8, i64) = @splat(205_000_000);
     const edges = make_edges(6000, simd_max);
 
@@ -187,13 +193,13 @@ pub const solution: Solution = .{
 };
 
 test "day08 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 352584, .@"08", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 352584, .@"08", .one);
 }
 
 test "day08 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 9617397716, .@"08", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 9617397716, .@"08", .two);
 }
 
 test "day08 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

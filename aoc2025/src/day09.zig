@@ -1,12 +1,13 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
 
 const aoc = @import("libaoc");
 const Solution = aoc.Solution;
 const Point = aoc.Point;
-
 const abs_diff = aoc.math.abs_diff;
+
 const input_raw = @embedFile("data/day09.txt");
 const input = aoc.slice.trim(input_raw);
 
@@ -26,7 +27,7 @@ const COORDS: [COUNT]Point = blk: {
     break :blk coords;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var max_area: usize = 0;
 
     for (0..COORDS.len - 1) |i| for (i + 1..COORDS.len) |j| {
@@ -92,7 +93,7 @@ const START_INDEX: usize = blk: {
     break :blk index;
 };
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     const area1 = scan_from(START_INDEX, 1);
     const area2 = scan_from(START_INDEX + 1, -1);
     return @max(area1, area2);
@@ -105,13 +106,13 @@ pub const solution: Solution = .{
 };
 
 test "day09 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 4777816465, .@"09", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 4777816465, .@"09", .one);
 }
 
 test "day09 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 1410501884, .@"09", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 1410501884, .@"09", .two);
 }
 
 test "day09 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

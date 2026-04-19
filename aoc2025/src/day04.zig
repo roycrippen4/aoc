@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
@@ -10,7 +11,7 @@ const SIZE: usize = aoc.slice.line_count(input);
 
 const Grid = aoc.Grid(u8);
 
-fn part1(gpa: Allocator) !usize {
+fn part1(gpa: Allocator, _: Io) !usize {
     var grid = try Grid.from_string(gpa, input);
     defer grid.deinit(gpa);
 
@@ -52,7 +53,7 @@ inline fn remove(grid: *Grid) usize {
     return removed;
 }
 
-fn part2(gpa: Allocator) !usize {
+fn part2(gpa: Allocator, _: Io) !usize {
     var grid = try Grid.from_string(gpa, input);
     defer grid.deinit(gpa);
     try grid.pad_sides(gpa, 1, '.');
@@ -74,13 +75,13 @@ pub const solution: Solution = .{
 };
 
 test "day04 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 1549, .@"04", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 1549, .@"04", .one);
 }
 
 test "day04 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 8887, .@"04", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 8887, .@"04", .two);
 }
 
 test "day04 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

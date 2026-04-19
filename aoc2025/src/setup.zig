@@ -2,31 +2,32 @@ const std = @import("std");
 const testing = std.testing;
 const mem = std.mem;
 const Allocator = mem.Allocator;
-const fs = std.fs;
-const File = fs.File;
 const Client = std.http.Client;
-const Writer = std.io.Writer;
-const Reader = std.io.Reader;
+const Io = std.Io;
+const Dir = Io.Dir;
+const File = Io.File;
+const Writer = Io.Writer;
+const Reader = Io.Reader;
 
 const aoc = @import("libaoc");
 const Day = aoc.Day;
 
-pub fn main() !void {
-    var gpa: std.heap.DebugAllocator(.{}) = .init;
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
+pub fn main(init: std.process.Init) !void {
+    const gpa = init.gpa;
+    const io = init.io;
 
-    fs.cwd().makeDir("src/data") catch |e| switch (e) {
+    Dir.createDir(.cwd(), io, "src/data", .default_dir) catch |e| switch (e) {
         error.PathAlreadyExists => {},
         else => return e,
     };
 
     var buf: [256]u8 = undefined;
-    try make_session_cookie(&buf);
-    const cookie = try std.fs.cwd().readFileAlloc(allocator, "src/data/session.txt", 64 * 1024);
-    defer allocator.free(cookie);
+    try make_session_cookie(io, &buf);
 
-    var client: Client = .{ .allocator = allocator };
+    const cookie = try Dir.readFileAlloc(.cwd(), io, "src/data/session.txt", gpa, .unlimited);
+    defer gpa.free(cookie);
+
+    var client: Client = .{ .allocator = gpa, .io = io };
     defer client.deinit();
 
     var response_buf: [64 * 1024]u8 = undefined;
@@ -35,12 +36,10 @@ pub fn main() !void {
         if (i == 13) break;
 
         const path = day.to_filepath();
-        if (file_exists(path)) {
-            continue;
-        }
+        if (file_exists(io, path)) continue;
 
         const data = try fetch_input_data(&response_buf, &client, day, cookie);
-        try create_data_file(path, data);
+        try create_data_file(io, path, data);
     }
 }
 
@@ -50,23 +49,21 @@ fn abort(comptime fmt: []const u8, args: anytype) noreturn {
     std.process.exit(1);
 }
 
-pub fn make_session_cookie(buf: []u8) !void {
-    const cwd = fs.cwd();
-    const session_cookie_raw = cwd.readFile("src/data/session.txt", buf) catch try handle_missing_file(buf);
+pub fn make_session_cookie(io: Io, buf: []u8) !void {
+    const session_cookie_raw = Dir.readFile(.cwd(), io, "src/data/session.txt", buf) catch try handle_missing_file(io, buf);
     const session_cookie = mem.trim(u8, session_cookie_raw, " \n\r");
 
     if (session_cookie.len != 136) {
         std.debug.print("session.txt is invalid. Deleting..\n", .{});
-        cwd.deleteFile("src/data/session.txt") catch {};
+        Dir.deleteFile(.cwd(), io, "src/data/session.txt") catch {};
         abort("Invalid session.txt deleted\nRun `zig build` recreate it\n", .{});
     }
 }
 
-pub fn handle_missing_file(buf: []u8) ![]u8 {
+pub fn handle_missing_file(io: Io, buf: []u8) ![]u8 {
     var stdin_buf: [256]u8 = undefined;
-    var stdin_reader = File.stdin().reader(&stdin_buf);
+    var stdin_reader = File.stdin().reader(io, &stdin_buf);
     const stdin = &stdin_reader.interface;
-    const cwd = fs.cwd();
 
     std.debug.print("session.txt was not found\nCreate it? [Y/n]\n", .{});
 
@@ -74,16 +71,20 @@ pub fn handle_missing_file(buf: []u8) ![]u8 {
     if (response.len != 0 and (response[0] != 'y' or response[0] != 'Y'))
         abort("Failed to compile AoC\n", .{});
 
-    const file = cwd.createFile("src/data/session.txt", .{}) catch |e|
-        abort("Failed to create session.txt: {}", .{e});
-    defer file.close();
+    const file = Dir.createFile(.cwd(), io, "src/data/session.txt", .{}) catch |e|
+        abort("Failed to create session.txt: {}\n", .{e});
+    defer file.close(io);
 
     std.debug.print("\x1b[32msession.txt created\x1b[0m\n", .{});
 
-    _ = try file.write("session=");
-    _ = try file.write(get_token_from_stdin(stdin));
+    var fw = file.writer(io, buf);
+    const writer = &fw.interface;
 
-    return cwd.readFile("src/data/session.txt", buf);
+    _ = try writer.write("session=");
+    _ = try writer.write(get_token_from_stdin(stdin));
+    try writer.flush();
+
+    return Dir.readFile(.cwd(), io, "src/data/session.txt", buf);
 }
 
 fn get_token_from_stdin(stdin: *Reader) []u8 {
@@ -156,20 +157,26 @@ fn fetch_input_data(buf: []u8, client: *Client, day: Day, cookie: []const u8) ![
     return response_writer.buffered();
 }
 
-fn create_data_file(path: []const u8, data: []const u8) !void {
-    const file = try fs.cwd().createFile(path, .{});
-    defer file.close();
-    _ = try file.write(data);
+fn create_data_file(io: Io, path: []const u8, data: []const u8) !void {
+    const file = try Dir.createFile(.cwd(), io, path, .{});
+    defer file.close(io);
+
+    var buf: [256]u8 = undefined;
+    var fw = file.writer(io, &buf);
+    const writer = &fw.interface;
+    _ = try writer.write(data);
 }
 
 /// returns true if the file exists and has content
-pub fn file_exists(path: []const u8) bool {
-    const file = fs.cwd().openFile(path, .{}) catch return false;
-    const stat = file.stat() catch return false;
+pub fn file_exists(io: Io, path: []const u8) bool {
+    const file = Dir.openFile(.cwd(), io, path, .{}) catch return false;
+    defer file.close(io);
+
+    const stat = file.stat(io) catch return false;
     return stat.size != 0;
 }
 test "fetch file_exists" {
-    try testing.expect(file_exists("build.zig"));
-    try testing.expect(file_exists("src/main.zig"));
-    try testing.expect(!file_exists("foo"));
+    try testing.expect(file_exists(testing.io, "build.zig"));
+    try testing.expect(file_exists(testing.io, "src/main.zig"));
+    try testing.expect(!file_exists(testing.io, "foo"));
 }

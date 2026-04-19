@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
 
 const aoc = @import("libaoc");
@@ -78,7 +79,7 @@ fn count_paths(graph: *HashMap, current: usize, end: usize) isize {
     return total_paths;
 }
 
-fn part1(allocator: Allocator) !usize {
+fn part1(allocator: Allocator, _: Io) !usize {
     var map = try build_map(allocator);
     defer map.deinit();
     return @intCast(count_paths(&map, YOU, OUT));
@@ -89,7 +90,7 @@ fn part1(allocator: Allocator) !usize {
 // svr -> fft
 // fft -> dac
 // dac -> out
-fn part2(allocator: Allocator) !usize {
+fn part2(allocator: Allocator, _: Io) !usize {
     var map = try build_map(allocator);
     defer map.deinit();
 
@@ -112,13 +113,13 @@ pub const solution: Solution = .{
 };
 
 test "day11 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 428, .@"11", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 428, .@"11", .one);
 }
 
 test "day11 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 331468292364745, .@"11", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 331468292364745, .@"11", .two);
 }
 
 test "day11 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

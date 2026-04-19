@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const Io = std.Io;
 const testing = std.testing;
 
 const aoc = @import("libaoc");
@@ -51,7 +52,7 @@ const SHAPE_AREAS: Stack(u32, 6) = blk: {
     break :blk areas;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var result: usize = 0;
     for (CASES.to_slice()) |case| {
         if (case.scaled_area >= case.shape_count_sum) {
@@ -62,27 +63,24 @@ fn part1(_: Allocator) !usize {
     return result;
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     return 42;
 }
-
-const expected_part1: usize = 463;
-const expected_part2: usize = 42;
 
 pub const solution: Solution = .{
     .day = .@"12",
     .p1 = .{ .f = part1, .expected = 463 },
-    .p2 = .{ .f = part2, .expected = expected_part2 },
+    .p2 = .{ .f = part2, .expected = 42 },
 };
 
 test "day12 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 463, .@"12", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 463, .@"12", .one);
 }
 
 test "day12 part2" {
-    _ = try aoc.validate(testing.allocator, part2, expected_part2, .@"12", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 42, .@"12", .two);
 }
 
 test "day12 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

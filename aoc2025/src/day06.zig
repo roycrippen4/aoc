@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
@@ -102,7 +103,7 @@ const OPS: [COLS]Op = blk: {
     break :blk ops;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var results: Row = .{
         .capacity = COLS,
         .len = COLS,
@@ -155,7 +156,7 @@ const BLKS: aoc.Stack(Blk, COLS) = blk: {
     break :blk blk_widths;
 };
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     var answer: usize = 0;
 
     for (0..COLS) |blk_idx| {
@@ -195,13 +196,13 @@ pub const solution: Solution = .{
 };
 
 test "day06 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 6343365546996, .@"06", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 6343365546996, .@"06", .one);
 }
 
 test "day06 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 11136895955912, .@"06", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 11136895955912, .@"06", .two);
 }
 
 test "day06 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }

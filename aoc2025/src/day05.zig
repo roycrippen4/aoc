@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
@@ -84,7 +85,7 @@ const ids: [id_count]usize = blk: {
     break :blk ids_;
 };
 
-fn part1(_: Allocator) !usize {
+fn part1(_: Allocator, _: Io) !usize {
     var result: usize = 0;
     var seen: [id_count]bool = .{false} ** id_count;
 
@@ -138,7 +139,7 @@ fn merge_ranges(rs: []const Range) RangeStack {
     return m;
 }
 
-fn part2(_: Allocator) !usize {
+fn part2(_: Allocator, _: Io) !usize {
     const merged = merge_ranges(&ranges);
 
     var result: usize = 0;
@@ -157,15 +158,15 @@ pub const solution: Solution = .{
 };
 
 test "day05 part1" {
-    _ = try aoc.validate(testing.allocator, part1, 611, .@"05", .one);
+    _ = try aoc.validate(testing.allocator, testing.io, part1, 611, .@"05", .one);
 }
 
 test "day05 part2" {
-    _ = try aoc.validate(testing.allocator, part2, 345995423801866, .@"05", .two);
+    _ = try aoc.validate(testing.allocator, testing.io, part2, 345995423801866, .@"05", .two);
 }
 
 test "day05 solution" {
-    _ = try solution.solve(testing.allocator);
+    _ = try solution.solve(testing.allocator, testing.io);
 }
 
 test "day05 Range.includes" {

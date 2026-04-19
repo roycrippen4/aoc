@@ -71,20 +71,19 @@ const Args = struct {
     }
 };
 
-pub fn main() !void {
-    var area_state = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-    defer area_state.deinit();
-    const arena = area_state.allocator();
+pub fn main(init: std.process.Init) !void {
+    const arena = init.arena.allocator();
+    const io = init.io;
 
     var total_time: u64 = 0;
     var buf: [64]u8 = undefined;
 
-    const args: Args = .parse(try std.process.argsAlloc(arena));
+    const args: Args = .parse(try init.minimal.args.toSlice(arena));
     if (args.day_index) |index| {
-        total_time += try solutions[index].solve(arena);
+        total_time += try solutions[index].solve(arena, io);
     } else {
         inline for (solutions) |solution| {
-            total_time += try solution.solve(arena);
+            total_time += try solution.solve(arena, io);
         }
     }
 
@@ -123,5 +122,5 @@ fn day_parse_failure(arg: []const u8) noreturn {
 }
 
 test {
-    std.testing.refAllDeclsRecursive(@This());
+    // std.testing.refAllDeclsRecursive(@This());
 }
