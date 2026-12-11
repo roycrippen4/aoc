@@ -1,200 +1,210 @@
-println! = |value| {
-	echo!(Str.inspect(value).concat("\n"))
+app [main!] {
+	cli: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
+	roc: "0.1.0",
 }
 
-todo! = |message| {
-	crash "TODO: ${message}"
+import cli.Stdout
+import cli.Stderr
+import cli.File
+import cli.OsStr
+
+help =
+	\\Usage: aoc2026 [OPTION]...
+	\\CLI runner for Advent of Code 2026 solutions written in Roc
+	\\
+	\\Roc github: https://github.com/roc-lang/roc
+	\\
+	\\With no OPTION run all parts for all problems
+	\\
+	\\  -d, --day  [1-25]    select the problem to run by the day it was released
+	\\  -p, --part [1, 2]    run either part 1 or part 2, requires -d. Both parts run when not present
+	\\  -f, --fetch          fetch data files from the Advent of Code website. Ignores all other options
+	\\  -h, --help           display this help and exit. Ignores all other options
+	\\
+	\\Examples:
+	\\  aoc2026 -d 5 -p 1    run part 1 for day 5
+	\\  aoc2026 --day 1      run both parts for day 1
+	\\  aoc2026 --fetch      run the data fetching routine
+	\\  aoc2026              run both parts for all days
+	\\
+
+# Print an error message to stderr with some simple formatting
+errmsg! = |msg| {
+	red = "\u(1b)[31m"
+	default = "\u(1b)[0m"
+	error = "${red}error${default}"
+	Stderr.line!("${error}: ${msg}\n")
 }
 
-unimplemented! = || crash "UNIMPLEMENTED"
-
-unreachable! = || crash "Unreachable"
-
-Part := [One, Two, Both].{
-	to_str : Part -> Str
-	to_str = |part| {
-		match part {
-			One => "One"
-			Two => "Two"
-			Both => "Both"
+# Exits the program with the help message
+exit_with_help! : [Ok, Error(Str)] => Try(_, _)
+exit_with_help! = |exit_type| {
+	match exit_type {
+		Ok => {
+			Stdout.line!(help)?
+			Err(Exit(0))
 		}
-	}
-
-	from_str : Str -> Try(Part, [InvalidPart])
-	from_str = |s| {
-		if ["one", "One", "1"].contains(s) {
-			return Ok(One)
+		Error(msg) => {
+			errmsg!(msg)?
+			Stderr.line!("${help}")?
+			Err(Exit(1))
 		}
-
-		if ["two", "Two", "2"].contains(s) {
-			return Ok(Two)
-		}
-
-		Err(InvalidPart)
-	}
-
-	from_u64 : U64 -> Part
-	from_u64 = |int| {
-		if (int == 1)
-			One
-		else if (int == 2)
-			Two
-		else
-			Both
 	}
 }
 
-Args := [
-	Some({ part : Part, day : U64 }),
-	None,
-].{
-	default = None
+contains_help : List(Str) -> Bool
+contains_help = |args| args.contains("--help") or args.contains("-h")
 
-	ArgsParseError : [
-		OnlyPartFlag,
-		InvalidFlag(Str),
-		MissingParameter(FlagType),
-		InvalidParameter(FlagType, Str),
-		UnknownArgument,
-	]
+contains_fetch : List(Str) -> Bool
+contains_fetch = |args| args.contains("--fetch") or args.contains("-f")
 
-	FlagType : [Day, Part]
+contains_day : List(Str) -> Bool
+contains_day = |args| args.contains("--day") or args.contains("-d")
 
-	to_str : Args -> Str
-	to_str = |args| {
-		match args {
-			Some({ part, day }) =>
-				\\Args:
-				\\  part: ${part.to_str()}
-				\\  day:  ${day.to_str()}
-			None =>
-				"Args: none passed"
-		}
-	}
+contains_part : List(Str) -> Bool
+contains_part = |args| args.contains("--part") or args.contains("-p")
 
-	is_day_flag : Str -> Bool
-	is_day_flag = |arg| {
-		trimmed = arg.trim()
-		trimmed.is_eq("--day") or trimmed.is_eq("-d")
-	}
+is_day : Str -> Bool
+is_day = |str| str.is_eq("--day") or str.is_eq("-d")
 
-	is_part_flag : Str -> Bool
-	is_part_flag = |arg| {
-		trimmed = arg.trim()
-		trimmed.is_eq("--part") or trimmed.is_eq("-p")
-	}
+is_part : Str -> Bool
+is_part = |str| str.is_eq("--part") or str.is_eq("-p")
 
-	is_flag : Str -> Bool
-	is_flag = |arg| is_part_flag(arg) or is_day_flag(arg)
+day_is_valid : U8 -> Bool
+day_is_valid = |day| day >= 1 and day <= 25
 
-	validate_parameter : FlagType, U64 -> Try(_, ArgsParseError)
-	validate_parameter = |flag_type, param_value| match flag_type {
-		Part if param_value == 1 or param_value == 2 => Ok({})
-		Day if param_value >= 1 and param_value <= 25 => Ok({})
+part_is_valid : U8 -> Bool
+part_is_valid = |part| part == 1 or part == 2
 
-		Part => Err(
-			InvalidParameter(flag_type, "--part or -p only accepts the values 1 or 2"),
-		)
-		Day => Err(
-			InvalidParameter(flag_type, "--day or -d flag only accepts the values between 1 and 25"),
-		)
-	}
+map_index_error : _ -> [Error(Str)]
+map_index_error = |_| Error("Failed to index into argument list")
 
-	parse_arg! : [First, Second], List(Str) => Try((FlagType, U64), ArgsParseError)
-	parse_arg! = |group, args_list| {
-		expect !args_list.is_empty()
-
-		offset = match group {
-			First => 0
-			Second => 2
-		}
-
-		match (args_list.get(0 + offset), args_list.get(1 + offset)) {
-			# The flag list should contain at least one string
-			# Is checked at the top of the function
-			(Err(_), _) => unreachable!()
-
-			# don't care about the parameter if the flag is invalid
-			(Ok(flag), _) if (!is_flag(flag)) => Err(InvalidFlag(flag))
-
-			# valid flag, missing parameter
-			(Ok(flag), Err(_)) => {
-				flag_type = if (is_day_flag(flag)) Day else Part
-				Err(MissingParameter(flag_type))
-			}
-
-			# happy path
-			(Ok(flag), Ok(param_str)) => {
-				flag_type : FlagType
-				flag_type = if (is_day_flag(flag)) Day else Part
-
-				param = U64.from_str(param_str) ? |_| {
-					InvalidParameter(
-						flag_type,
-						\\parameter `${param_str}` could not be parsed into a U64
-						\\the `${flag}` flag only accepts integer values
-					)
-				}
-
-				Ok((flag_type, param))
-			}
-
-		}
-	}
-
-	parse! : List(Str) => Try(Args, ArgsParseError)
-	parse! = |args_list| {
-		if (args_list.is_empty()) return Ok(default)
-
-		day_flag_found = args_list.contains("--day") or args_list.contains("-d")
-		part_flag_found = args_list.contains("--part") or args_list.contains("-p")
-
-		if (part_flag_found and !day_flag_found) return Err(OnlyPartFlag)
-
-		if (args_list.len() > 4) return Err(UnknownArgument)
-
-		(flag1, param1) = parse_arg!(First, args_list)?
-		validate_parameter(flag1, param1)?
-
-		if args_list.len() > 2 {
-			(flag2, param2) = parse_arg!(Second, args_list)?
-			validate_parameter(flag2, param2)?
-
-			part = if (flag2 == Part) Part.from_u64(param2) else Part.from_u64(param1)
-			day = if (flag1 == Day) param1 else param2
-
-			Ok(Some({ day, part }))
-		} else {
-			Ok(Some({ day: param1, part: Both }))
-		}
-	}
-
+parse_u8 = |str| match U8.from_str(str) {
+	Ok(value) => Ok(value)
+	Err(_) => Err(Error("Failed to parse ${str} as a U8"))
 }
 
-expect {
-	## EXPECT PART AND DAY
+Arg : { type : [Day, Part], value : U8 }
 
-	result = Args.Some({ part: Part.One, day: 1 }).to_str()
+parse_arg : List(Str) -> Try(Arg, _)
+parse_arg = |chunk| {
+	type_str = chunk.get(0).map_err(map_index_error)?
 
-	expected =
-		\\Args:
-		\\  part: One
-		\\  day:  1
+	type = if (is_day(type_str))
+		Day
+	else if (is_part(type_str))
+		Part
+	else
+		return Err(Error("Unknown OPTION \"${type_str}\""))
 
-	expected == result
+	value_str = chunk.get(1).map_err(map_index_error)?
+	value = parse_u8(value_str)?
+
+	match type {
+		Part if part_is_valid(value) => {}
+		Day if day_is_valid(value) => {}
+		_ => return Err(Error("Invalid value ${value_str} for ${type_str}"))
+	}
+
+	Ok({ type, value })
 }
 
-expect {
-	## EXPECT NO ARGUMENTS
+Args : { day : U8, part : U8 }
 
-	result = Args.None.to_str()
-	expected = "Args: none passed"
-	expected == result
+parse_args : List(Str) -> Try(Args, _)
+parse_args = |args| {
+	expect args.len() == 4
+
+	chunks = args.chunks_of(2)
+
+	first : Arg
+	first = chunks.get(0).map_err(map_index_error)? |> parse_arg()?
+
+	second : Arg
+	second = chunks.get(1).map_err(map_index_error)? |> parse_arg()?
+
+	day = if (first.type == Day) first.value else second.value
+	part = if (first.type == Day) second.value else first.value
+
+	Ok({ day: day, part: part })
 }
 
+fetch_data! : () => Try({}, _)
+fetch_data! = || {
+	Stdout.line!("fetching data...")
+}
+
+main! : List(OsStr) => Try({}, _)
 main! = |raw_args| {
-	args = Args.parse!(raw_args)?
-	dbg args.to_str()
+	# Immediately execute everything if no arguments are passed
+	if raw_args.is_empty() {
+		Stdout.line!("Run all").map_err(|_| Exit(1))?
+		return Err(Exit(0))
+	}
+
+	encoding_results = raw_args.map(OsStr.to_str_try) # try to convert to utf8
+
+	if encoding_results.any(Try.is_err) {
+		return exit_with_help!(Error("Invalid UTF-8 byte sequence in input arguments"))
+	}
+
+	args : List(Str)
+	args = raw_args.keep_oks(OsStr.to_str_try)
+
+	# early exit for --help and --fetch
+	if (contains_help(args)) return exit_with_help!(Ok)
+	if (contains_fetch(args)) return fetch_data!()
+
+	has_day_flag = contains_day(args)
+	has_part_flag = contains_part(args)
+
+	# -d is expected to be present by now
+	if !has_day_flag {
+		hint = "\u(1b)[32mhint\u(1b)[0m"
+
+		msg =
+			\\Invalid arguments in input 
+			\\${hint} : expected -d to be present
+			\\
+
+		return exit_with_help!(Error(msg))
+	}
+
+	# only -d present
+	if !has_part_flag {
+		errmsg = Error("-d requires a value between 1 and 25")
+
+		if args.len() != 2 {
+			return exit_with_help!(errmsg)
+		}
+
+		day = args.get(1).map_err(map_index_error)? |> U8.from_str()?
+
+		if !day_is_valid(day) {
+			return exit_with_help!(errmsg)
+		}
+
+		Stdout.line!("Run both parts for day ${day.to_str()}")?
+		return Err(Exit(1))
+	}
+
+	# both -d and -p present
+	expect has_day_flag and has_part_flag
+
+	if args.len() < 4 {
+		return exit_with_help!(Error("OPTION is missing a parameter"))
+	}
+
+	if args.len() > 4 {
+		return exit_with_help!(Error("Expected fewer parameters"))
+	}
+
+	{ day, part } = match parse_args(args) {
+		Ok(v) => v
+		Err(e) => return exit_with_help!(e)
+	}
+
+	Stdout.line!("Run day ${day.to_str()}, part ${part.to_str()}")?
 
 	Ok({})
 }
