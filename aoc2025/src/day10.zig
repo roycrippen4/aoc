@@ -96,7 +96,7 @@ const Machine = struct {
         const width = buttons.len;
         const height = joltages.len;
 
-        var equations: [MAX_JOLTAGES][MAX_BUTTONS]i32 = .{.{0} ** MAX_BUTTONS} ** MAX_JOLTAGES;
+        var equations: [MAX_JOLTAGES][MAX_BUTTONS]i32 = @splat(@splat(0));
 
         for (0..height) |row| {
             equations[row][width] = joltages.items[row];

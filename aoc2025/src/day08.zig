@@ -19,7 +19,7 @@ pub fn DisjointSet(comptime N: usize) type {
             for (0..N) |i| arr[i] = @intCast(i);
             break :blk arr;
         },
-        ranks: [N]u16 = .{0} ** N,
+        ranks: [N]u16 = @splat(0),
 
         pub inline fn get_root(self: *Self, idx: usize) u16 {
             var curr: usize = idx;

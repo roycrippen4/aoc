@@ -107,7 +107,7 @@ fn part1(_: Allocator, _: Io) !usize {
     var results: Row = .{
         .capacity = COLS,
         .len = COLS,
-        .items = .{0} ** COLS,
+        .items = @splat(0),
     };
 
     for (0..COLS) |j| for (0..ROWS - 1) |i| {

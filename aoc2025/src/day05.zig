@@ -87,7 +87,7 @@ const ids: [id_count]usize = blk: {
 
 fn part1(_: Allocator, _: Io) !usize {
     var result: usize = 0;
-    var seen: [id_count]bool = .{false} ** id_count;
+    var seen: [id_count]bool = @splat(false);
 
     for (0.., ids) |i, id| for (ranges) |range| {
         if (range.includes(id) and !seen[i]) {
