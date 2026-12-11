@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .libaoc = .{
-            .url = "https://github.com/roycrippen4/libaoc/archive/refs/tags/v0.4.1.zip",
-            .hash = "libaoc-0.4.1-lwXEKwJEAgCqyalItr1pvCAIBjdlCPEbJbYGH_01IO9T",
+            .url = "https://github.com/roycrippen4/libaoc/archive/refs/tags/v0.5.0.zip",
+            .hash = "libaoc-0.5.0-lwXEK1BfAgCMcyPPbV9M7yvxY0Kaxn-TJRzipCtIVCif",
         },
     },
     .paths = .{
