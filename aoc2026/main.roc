@@ -28,6 +28,12 @@ help =
 	\\  aoc2026              run both parts for all days
 	\\
 
+Ansi :: {}.{
+	red = "\u(1b)[31m"
+	default = "\u(1b)[0m"
+	green = "\u(1b)[32m"
+}
+
 # Exits the program with the help message
 exit_with_help! : [Ok, Error(Str)] => Try(_, _)
 exit_with_help! = |exit_type| {
@@ -37,9 +43,7 @@ exit_with_help! = |exit_type| {
 			Err(Exit(0))
 		}
 		Error(msg) => {
-			red = "\u(1b)[31m"
-			default = "\u(1b)[0m"
-			error = "${red}error${default}"
+			error = "${Ansi.red}error${Ansi.default}"
 
 			text =
 				\\${error}: ${msg}
@@ -160,7 +164,7 @@ main! = |raw_args| {
 
 	# -d is expected to be present by now
 	if !has_day_flag {
-		hint = "\u(1b)[32mhint\u(1b)[0m"
+		hint = "${Ansi.green}hint${Ansi.default}"
 
 		msg =
 			\\Invalid arguments in input 
