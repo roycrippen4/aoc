@@ -28,14 +28,6 @@ help =
 	\\  aoc2026              run both parts for all days
 	\\
 
-# Print an error message to stderr with some simple formatting
-errmsg! = |msg| {
-	red = "\u(1b)[31m"
-	default = "\u(1b)[0m"
-	error = "${red}error${default}"
-	Stderr.line!("${error}: ${msg}\n")
-}
-
 # Exits the program with the help message
 exit_with_help! : [Ok, Error(Str)] => Try(_, _)
 exit_with_help! = |exit_type| {
@@ -45,8 +37,16 @@ exit_with_help! = |exit_type| {
 			Err(Exit(0))
 		}
 		Error(msg) => {
-			errmsg!(msg)?
-			Stderr.line!("${help}")?
+			red = "\u(1b)[31m"
+			default = "\u(1b)[0m"
+			error = "${red}error${default}"
+
+			text =
+				\\${error}: ${msg}
+				\\
+				\\${help}
+
+			Stderr.line!(text).map_err(|_| Exit(1))?
 			Err(Exit(1))
 		}
 	}
