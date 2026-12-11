@@ -36,23 +36,21 @@ Ansi :: {}.{
 
 # Exits the program with the help message
 exit_with_help! : [Ok, Error(Str)] => Try(_, _)
-exit_with_help! = |exit_type| {
-	match exit_type {
-		Ok => {
-			Stdout.line!(help)?
-			Err(Exit(0))
-		}
-		Error(msg) => {
-			error = "${Ansi.red}error${Ansi.default}"
+exit_with_help! = |exit_type| match exit_type {
+	Ok => {
+		Stdout.line!(help)?
+		Err(Exit(0))
+	}
+	Error(msg) => {
+		error = "${Ansi.red}error${Ansi.default}"
 
-			text =
-				\\${error}: ${msg}
-				\\
-				\\${help}
+		text =
+			\\${error}: ${msg}
+			\\
+			\\${help}
 
-			Stderr.line!(text).map_err(|_| Exit(1))?
-			Err(Exit(1))
-		}
+		Stderr.line!(text).map_err(|_| Exit(1))?
+		Err(Exit(1))
 	}
 }
 
@@ -83,6 +81,7 @@ part_is_valid = |part| part == 1 or part == 2
 map_index_error : _ -> [Error(Str)]
 map_index_error = |_| Error("Failed to index into argument list")
 
+parse_u8 : Str -> Try(U8, [Error(Str)])
 parse_u8 = |str| match U8.from_str(str) {
 	Ok(value) => Ok(value)
 	Err(_) => Err(Error("Failed to parse ${str} as a U8"))
@@ -115,9 +114,20 @@ parse_arg = |chunk| {
 
 Args : { day : U8, part : U8 }
 
-parse_args : List(Str) -> Try(Args, _)
-parse_args = |args| {
-	expect args.len() == 4
+fetch_data! : () => Try({}, _)
+fetch_data! = || {
+	Stdout.line!("fetching data...")
+}
+
+run_day_with_part : List(Str) -> Try({}, [Error(Str)])
+run_day_with_part = |args| {
+	if args.len() < 4 {
+		return Err(Error("OPTION is missing a parameter"))
+	}
+
+	if args.len() > 4 {
+		return Err(Error("Expected fewer parameters"))
+	}
 
 	chunks = args.chunks_of(2)
 
@@ -130,12 +140,9 @@ parse_args = |args| {
 	day = if (first.type == Day) first.value else second.value
 	part = if (first.type == Day) second.value else first.value
 
-	Ok({ day: day, part: part })
-}
+	dbg "Run day ${day.to_str()}, part ${part.to_str()}"
 
-fetch_data! : () => Try({}, _)
-fetch_data! = || {
-	Stdout.line!("fetching data...")
+	Ok({})
 }
 
 main! : List(OsStr) => Try({}, _)
@@ -182,7 +189,7 @@ main! = |raw_args| {
 			return exit_with_help!(errmsg)
 		}
 
-		day = args.get(1).map_err(map_index_error)? |> U8.from_str()?
+		day = args.get(1).map_err(map_index_error)? |> parse_u8()?
 
 		if !day_is_valid(day) {
 			return exit_with_help!(errmsg)
@@ -194,21 +201,8 @@ main! = |raw_args| {
 
 	# both -d and -p present
 	expect has_day_flag and has_part_flag
-
-	if args.len() < 4 {
-		return exit_with_help!(Error("OPTION is missing a parameter"))
+	match run_day_with_part(args) {
+		Ok(_) => Ok({})
+		Err(e) => exit_with_help!(e)
 	}
-
-	if args.len() > 4 {
-		return exit_with_help!(Error("Expected fewer parameters"))
-	}
-
-	{ day, part } = match parse_args(args) {
-		Ok(v) => v
-		Err(e) => return exit_with_help!(e)
-	}
-
-	Stdout.line!("Run day ${day.to_str()}, part ${part.to_str()}")?
-
-	Ok({})
 }
